@@ -1,66 +1,93 @@
-# MCP Server Template
+# Codex MCP Server Template
 
-A minimal [FastMCP](https://github.com/jlowin/fastmcp) server template for Render deployment with streamable HTTP transport.
+An Express-based MCP server that exposes a single `/mcp` endpoint for three Codex-style methods:
+`generateCompletion`, `answerQuestion`, and `searchCodeDocs`. The server proxies requests to the
+OpenAI API for completions and question answering, and uses the GitHub Search API for lightweight
+documentation lookups.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/InteractionCo/mcp-server-template)
+## Prerequisites
+
+- Node.js 18+
+- A Codex/OpenAI API key (`CODEX_API_KEY`)
 
 ## Local Development
 
-### Setup
+1. **Clone and configure**
+   ```bash
+   git clone <your-fork-url>
+   cd mcp-server-template
+   cp .env.example .env
+   # edit .env and set CODEX_API_KEY
+   ```
 
-Fork the repo, then run:
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-```bash
-git clone <your-repo-url>
-cd mcp-server-template
-conda create -n mcp-server python=3.13
-conda activate mcp-server
-pip install -r requirements.txt
-```
+3. **Run the server**
+   ```bash
+   npm run dev    # watches for changes with nodemon
+   # or
+   npm start      # plain Node
+   ```
 
-### Test
+4. **Call the MCP endpoint**
+   ```bash
+   curl -X POST http://localhost:3000/mcp \
+     -H "Content-Type: application/json" \
+     -d '{
+       "method": "generateCompletion",
+       "params": {"prompt": "Write a bubble sort in JavaScript"}
+     }'
+   ```
 
-```bash
-python src/server.py
-# then in another terminal run:
-npx @modelcontextprotocol/inspector
-```
+### Supported Methods
 
-Open http://localhost:3000 and connect to `http://localhost:8000/mcp` using "Streamable HTTP" transport (NOTE THE `/mcp`!).
+- `generateCompletion`
+  - `prompt` (required): prompt text for the model
+  - `language` (optional): defaults to `javascript`
+  - `maxTokens` (optional): defaults to `256`
+  - `temperature` (optional): defaults to `0.7`
+
+- `answerQuestion`
+  - `question` (required): programming question to answer
+  - `context` (optional): any supporting text
+  - `maxTokens` (optional): defaults to `512`
+
+- `searchCodeDocs`
+  - `query` (required): search text
+  - `language` (optional): defaults to `javascript`
+  - `limit` (optional): defaults to `5`
 
 ## Deployment
 
-### Option 1: One-Click Deploy
-Click the "Deploy to Render" button above.
+### Replit
+1. Create a new **Node.js** Repl.
+2. Add `index.js`, `package.json`, and `.env` (copy from `.env.example`).
+3. Set `CODEX_API_KEY` as a Replit secret.
+4. Click **Run**.
 
-### Option 2: Manual Deployment
-1. Fork this repository
-2. Connect your GitHub account to Render
-3. Create a new Web Service on Render
-4. Connect your forked repository
-5. Render will automatically detect the `render.yaml` configuration
+### Vercel
+1. Push this code to GitHub.
+2. Import the repo in Vercel.
+3. Set the `CODEX_API_KEY` environment variable (and optional `PORT`).
+4. Deploy. Vercel will serve `/mcp` from your deployment URL.
 
-Your server will be available at `https://your-service-name.onrender.com/mcp` (NOTE THE `/mcp`!)
+## Register with Poke
 
-## Poke Setup
+After deployment:
+1. Visit `poke.com/settings/connections/integrations/new`.
+2. Create an integration named **"Codex"**.
+3. Set the webhook URL to `https://<your-deployment-domain>/mcp`.
+4. Define the methods: `generateCompletion`, `answerQuestion`, `searchCodeDocs`.
+5. Save and test the connection.
 
-You can connect your MCP server to Poke at (poke.com/settings/connections)[poke.com/settings/connections].
-To test the connection explitly, ask poke somethink like `Tell the subagent to use the "{connection name}" integration's "{tool name}" tool`.
-If you run into persistent issues of poke not calling the right MCP (e.g. after you've renamed the connection) you may send `clearhistory` to poke to delete all message history and start fresh.
-We're working hard on improving the integration use of Poke :)
+## Quick Tests
 
+- Generate a completion for a sorting algorithm.
+- Ask a question about React hooks.
+- Search code documentation for a specific API using `searchCodeDocs`.
 
-## Customization
-
-Add more tools by decorating functions with `@mcp.tool`:
-
-```python
-@mcp.tool
-def calculate(x: float, y: float, operation: str) -> float:
-    """Perform basic arithmetic operations."""
-    if operation == "add":
-        return x + y
-    elif operation == "multiply":
-        return x * y
-    # ...
-```
+Feel free to extend the handler functions in `index.js` to add more MCP methods, richer validation,
+or alternative model targets.
