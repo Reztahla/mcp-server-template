@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: fastmcp-server
+    name: poke-claude
     runtime: python
     buildCommand: pip install -r requirements.txt
     startCommand: python src/server.py
